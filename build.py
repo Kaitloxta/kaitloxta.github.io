@@ -17,15 +17,15 @@ for i in range(93):
   pts.append(f'{x},{y:.1f}')
  lines.append('<polyline points="'+' '.join(pts)+'" stroke="'+('#ffad69' if i in (38,39) else '#a7e4c4')+'"/>')
 Path('assets/lines.svg').write_text('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 810 610"><rect width="810" height="610" fill="#00574e"/><g fill="none" stroke-width="1.45">'+''.join(lines)+'</g></svg>')
-def page(folder,title,body,desc=tag):
+def page(folder,title,body,desc=tag,credit=author):
  p='../' if folder else './'
  canonical=base+folder
- nav=''.join(f'<a href="{p}{url}index.html" '+('aria-current="page"' if folder==url else '')+f'>{label}</a>' for label,url in [('Home',''),('Archive','archive/'),('About','about/')])
+ nav=''.join(f'<a href="{p}{url}index.html" '+('aria-current="page"' if folder==url else '')+f'>{label}</a>' for label,url in [('Home',''),('Archive','archive/'),('About','about/'),('Contribute','contribute/')])
  Path(folder).mkdir(exist_ok=True)
  Path(folder+'index.html').write_text(f'''<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{esc(title)}</title><meta name="description" content="{esc(desc)}"><link rel="canonical" href="{canonical}"><link rel="icon" href="{p}assets/sfn.png"><link rel="alternate" type="application/rss+xml" href="{p}feed.xml"><link rel="stylesheet" href="{p}assets/style.css">
 <meta property="og:title" content="{esc(title)}"><meta property="og:description" content="{esc(desc)}"><meta property="og:url" content="{canonical}"><meta property="og:image" content="{base}assets/sfn.png"><meta property="og:type" content="{'article' if folder[:1].isdigit() else 'website'}"></head>
-<body><nav><a class="logo" href="{p}index.html"><img src="{p}assets/sfn.png" alt="SFN"><span>{name if folder else author}</span></a><div class="links">{nav}</div></nav><main>{body}</main><footer><span>© 2026 {author}</span><div class="links"><a href="{p}archive/index.html">All notes</a><a href="{p}feed.xml">RSS</a></div></footer></body></html>''')
+<body><nav><a class="logo" href="{p}index.html"><img src="{p}assets/sfn.png" alt="SFN"><span>{name if folder else author}</span></a><div class="links">{nav}</div></nav><main>{body}</main><footer><span>© 2026 {esc(credit)}</span><div class="links"><a href="{p}archive/index.html">All notes</a><a href="{p}feed.xml">RSS</a></div></footer></body></html>''')
 def block(s):
  if s=='[Figure]':return '<figure><a href="../assets/jjodel.png"><img src="../assets/jjodel.png" alt="Jjodel frontend grew from 967 to 1,343 TypeScript files between 23 September and 20 December. The repository recorded 7,086 non-merge commits from 26 September to 20 December."></a><figcaption>Jjodel, 2026 · <a href="../assets/jjodel.png">Full resolution</a> · <a href="https://github.com/jjodel-modeling/jjodel-frontend">Repository</a></figcaption></figure>'
  el='h2' if s.startswith('## ') else 'blockquote' if s.startswith('> ') else 'p'
@@ -36,13 +36,36 @@ for file in sorted(Path('_notes').glob('[0-9][0-9][0-9].md')):
  n=file.stem
  title,date,lead,*content=file.read_text().strip().split('\n\n')
  title=title[2:]
+ writer,affiliation=author,'University of L’Aquila'
+ if date.startswith('By '):
+  writer,_,affiliation=date[3:].partition(' | ')
+  date,lead=lead,content.pop(0)
+ byline=esc(writer)+(' · '+esc(affiliation) if affiliation else '')
  d=datetime.datetime.fromisoformat(date).replace(tzinfo=datetime.timezone.utc)
  label=d.strftime('%d %B %Y')
  url=base+n+'/'
  rows=f'<a class="row" href="../{n}/index.html"><span class="k">{n}</span><strong>{esc(title)}</strong><span>{label} ↗</span></a>'+rows
  items=f'<item><title>{esc(title)}</title><link>{url}</link><guid>{url}</guid><pubDate>{email.utils.format_datetime(d)}</pubDate><description>{esc(lead)}</description></item>'+items
- page(n+'/',title,f'<article><div class="k">Field Note {n} &nbsp; / &nbsp; {label}</div><h1>{esc(title)}</h1><div class="by">{author} · University of L’Aquila</div><p class="intro">{esc(lead)}</p>'+''.join(map(block,content))+f'<p class="ref">Suggested citation<br>{author}. “{esc(title)}” <i>{name}</i>, {n}, {label}. <a href="{url}">{url}</a></p></article>',lead)
+ page(n+'/',title,f'<article><div class="k">Field Note {n} &nbsp; / &nbsp; {label}</div><h1>{esc(title)}</h1><div class="by">{byline}</div><p class="intro">{esc(lead)}</p>'+''.join(map(block,content))+f'<p class="ref">Suggested citation<br>{esc(writer)}. “{esc(title)}” <i>{name}</i>, {n}, {label}. <a href="{url}">{url}</a></p></article>',lead,writer)
 page('',name,f'<header><h1>{name}</h1><p>{tag}</p></header><section class="hero"><div><div class="k">Field Note {n} &nbsp; / &nbsp; {label}</div><h2><a href="{n}/index.html">{esc(title)}</a></h2><p>{esc(lead)}</p><a class="go" href="{n}/index.html">Read the field note &nbsp; →</a></div><a href="{n}/index.html" aria-label="Open the latest note"><img src="assets/lines.svg" alt=""></a></section>')
 page('archive/','Archive · SFN','<header><h1>Archive</h1></header>'+rows)
-page('about/','About · SFN',f'''<article><div class="k">About the series</div><h1>{name}</h1><p class="intro">{tag}</p><p>I’m Alfonso Pierantonio. I work on software modelling at the University of L’Aquila. I started these notes to keep track of the moments when working with AI agents made me reconsider something I thought I understood about software.</p><p>My starting point is <a href="https://jjodel.io">Jjodel</a>, a web-based modelling environment. I write about decisions that arose in its development, the traces they left and the questions I still have about them.</p><p>These are personal essays. I try to distinguish what I remember, what the project records show and what would require a separate study.</p><p><a href="../archive/index.html">Browse the notes →</a></p></article>''')
+page('about/','About · SFN',f'''<article><div class="k">About the series</div><h1>{name}</h1><p class="intro">{tag}</p><p>I’m Alfonso Pierantonio. I work on software modelling at the University of L’Aquila. I started these notes to keep track of the moments when working with AI agents made me reconsider something I thought I understood about software.</p><p>My starting point is <a href="https://jjodel.io">Jjodel</a>, a web-based modelling environment. I write about decisions that arose in its development, the traces they left and the questions I still have about them.</p><p>These are personal essays. I try to distinguish what I remember, what the project records show and what would require a separate study.</p><p><a href="../archive/index.html">Browse the notes →</a></p><p><a href="../contribute/index.html">Propose a field note →</a></p></article>''')
+page('contribute/','Contribute · SFN','''<article>
+<div class="k">Software Engineering Field Notes</div>
+<h1>Propose a field note</h1>
+<p class="intro">What happened while you were working with AI agents that made you reconsider something you thought you knew about software?</p>
+<p>In <a href="../001/index.html">the first field note</a>, two ordinary words became surprisingly difficult to interpret. With several agents at work, what exactly did “go ahead” authorise?</p>
+<p>If you have a moment like that to share, I’d like to hear about it. You can start with a few sentences. A question you are still struggling with is welcome.</p>
+<h2>Send a short proposal</h2>
+<p>Write to <a href="https://www.linkedin.com/in/alfonsopierantonio/">Alfonso Pierantonio on LinkedIn</a> with a working title, the episode you want to describe and the question it raises. Please include your name and, if you wish, your affiliation.</p>
+<blockquote>“Two agents passed their tests independently. When we integrated their changes, each assumed the other owned the migration. Where should we have recorded that decision?”</blockquote>
+<p class="by">Illustrative proposal · fictional example</p>
+<h2>Writing the note</h2>
+<p>Write in English, in your own voice. About 800–1,500 words usually gives you room to explore one episode. Use these questions as a starting point and choose your own structure.</p>
+<p><strong>What happened?</strong> Put us in the room. What were you trying to do, who was involved and what decision did you face?</p>
+<p><strong>What surprised you?</strong> Walk us through an example. Distinguish what you recall from what you can verify. Include a figure or a link if it helps readers follow your reasoning.</p>
+<p><strong>What remains open?</strong> Tell us what you would do differently, what else could explain the outcome and what you would like to ask others.</p>
+<p>Before sharing material, remove confidential details and personal data. Include only code, images and conversations you have permission to share.</p>
+<p><a class="go" download="field-note.md" href="../assets/field-note.md">Download the Markdown template ↓</a></p>
+</article>''','Propose a first-person account of working with AI agents in software development.')
 Path('feed.xml').write_text(f'<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"><channel><title>{name}</title><link>{base}</link><description>{tag}</description>{items}</channel></rss>')
